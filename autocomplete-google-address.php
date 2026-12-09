@@ -4,7 +4,9 @@
  * Plugin Name: Autocomplete Google Address (Premium)
  * Plugin URI:        https://wordpress.org/plugins/autocomplete-google-address/
  * Description:       Add Google Places address autocomplete to any existing form in WordPress using a selector-based mapping builder.
- * Version:           5.7.0
+ * Version:           5.7.1
+ * Requires at least: 5.4
+ * Requires PHP:      7.2
  * Author:            Md Nishath Khandakar
  * Author URI:        https://profiles.wordpress.org/nishatbd31/
  * License:           GPL-2.0-or-later
@@ -35,8 +37,9 @@ if ( is_admin() && !wp_doing_cron() ) {
 // init so none of its UI (opt-in, account, pricing, upgrade prompts) is shown.
 // google_autocomplete() is then undefined; always go through aga_is_pro() /
 // aga_checkout_url() instead of calling it directly.
-// While Freemius sales are off it only loads for sites already connected to it (its
-// customers keep Pro through it); everywhere else no Freemius screen or menu exists.
+// While Freemius sales are on (AGA_License::FREEMIUS_SALES) it loads on every other site,
+// so its checkout is offered next to mdnishath.com. With sales off it only loads for sites
+// already connected to it (its customers keep Pro through it).
 if ( !AGA_License::is_valid() && !function_exists( 'google_autocomplete' ) && aga_freemius_needed() ) {
     // Create a helper function for easy SDK access.
     function google_autocomplete() {
@@ -53,10 +56,6 @@ if ( !AGA_License::is_valid() && !function_exists( 'google_autocomplete' ) && ag
                 'is_premium_only'  => false,
                 'has_addons'       => false,
                 'has_paid_plans'   => true,
-                'trial'            => array(
-                    'days'               => 3,
-                    'is_require_payment' => true,
-                ),
                 'has_affiliation'  => 'all',
                 'menu'             => array(
                     'slug'       => 'edit.php?post_type=aga_form',
@@ -67,9 +66,8 @@ if ( !AGA_License::is_valid() && !function_exists( 'google_autocomplete' ) && ag
                 'is_org_compliant' => true,
             );
             // While Freemius sales are off (AGA_License::FREEMIUS_SALES), Freemius only keeps
-            // existing customers licensed: no trial offer, no upgrade / pricing menu.
+            // existing customers licensed: no upgrade / pricing / affiliation menus.
             if ( !aga_freemius_sales_enabled() ) {
-                unset($aga_fs_config['trial']);
                 $aga_fs_config['has_affiliation'] = false;
                 $aga_fs_config['menu']['pricing'] = false;
                 $aga_fs_config['menu']['contact'] = false;
@@ -77,6 +75,9 @@ if ( !AGA_License::is_valid() && !function_exists( 'google_autocomplete' ) && ag
                 $aga_fs_config['menu']['addons'] = false;
             }
             $google_autocomplete = fs_dynamic_init( $aga_fs_config );
+            // Pro's free trial is the plugin's own (License page, no card needed), so Freemius's
+            // card-required trial offer stays off (no 'trial' in the config above either).
+            $google_autocomplete->add_filter( 'show_trial', '__return_false' );
             if ( !aga_freemius_sales_enabled() ) {
                 $google_autocomplete->add_filter(
                     'is_submenu_visible',
@@ -93,7 +94,6 @@ if ( !AGA_License::is_valid() && !function_exists( 'google_autocomplete' ) && ag
                     10,
                     2
                 );
-                $google_autocomplete->add_filter( 'show_trial', '__return_false' );
             }
         }
         return $google_autocomplete;
@@ -139,7 +139,7 @@ add_action( 'init', 'aga_skip_freemius_takeover', 1 );
 /**
  * Currently plugin version.
  */
-define( 'AGA_VERSION', '5.7.0' );
+define( 'AGA_VERSION', '5.7.1' );
 /**
  * Plugin directory path.
  */

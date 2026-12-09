@@ -192,7 +192,7 @@ $aga_trial     = AGA_License::trial_info();
 				<p class="description" style="margin-top:12px;">
 					<?php
 					if ( aga_freemius_sales_enabled() ) {
-						esc_html_e( 'Visa, Mastercard or Amex from any country, bKash or Nagad on mdnishath.com: you get a license key by email instantly — paste it below. Card / PayPal (Freemius): Pro switches on automatically after checkout.', 'autocomplete-google-address' );
+						esc_html_e( 'bKash, Nagad or any Visa / Mastercard / Amex card on mdnishath.com (EPS, charged in BDT): your license key arrives by email instantly — paste it below. Card or PayPal through Freemius (charged in USD): Pro switches on automatically after checkout, no key to paste.', 'autocomplete-google-address' );
 					} else {
 						esc_html_e( 'Pay with Visa, Mastercard or Amex from any country (or bKash / Nagad). Your license key arrives by email instantly — paste it below.', 'autocomplete-google-address' );
 					}

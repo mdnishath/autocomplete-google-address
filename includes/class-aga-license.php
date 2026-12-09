@@ -40,11 +40,13 @@ class AGA_License {
 
 	/**
 	 * Sell Pro through the Freemius checkout as well as mdnishath.com?
-	 * Off: every buy / upgrade link goes to mdnishath.com (cards worldwide, bKash, Nagad) and
-	 * Freemius's upgrade menu and trial offers are hidden. Customers who already pay through
-	 * Freemius keep Pro either way. Set to true (and release) to sell through Freemius again.
+	 * On: both ways to buy are offered side by side — mdnishath.com (EPS: bKash, Nagad, any
+	 * card, charged in BDT, key by email) and Freemius (card / PayPal in USD, activates itself).
+	 * Off: every buy / upgrade link goes to mdnishath.com, Freemius's upgrade / pricing menus are
+	 * hidden and the SDK only loads on sites already connected to it. Customers who already pay
+	 * through Freemius keep Pro either way.
 	 */
-	const FREEMIUS_SALES = false;
+	const FREEMIUS_SALES = true;
 
 	/** WP-Cron hook for the background refresh (hook name kept from the daily schedule). */
 	const CRON_HOOK = 'aga_license_daily_refresh';
@@ -737,7 +739,11 @@ class AGA_License {
 			// revoked / expired / not_activated / invalid_key / wrong_product: lock premium.
 			$data['token']   = '';
 			$data['error']   = isset( $result['body']['error'] ) ? sanitize_key( $result['body']['error'] ) : 'invalid';
-			$data['message'] = sanitize_text_field( self::message_from( $result, __( 'This license is no longer valid.', 'autocomplete-google-address' ) ) );
+			// This also runs while the plugin file loads (before init), when translating would
+			// trigger WordPress's "translation loaded too early" notice — the server's own
+			// message is used anyway, the fallback only when it sends none.
+			$fallback        = did_action( 'init' ) ? __( 'This license is no longer valid.', 'autocomplete-google-address' ) : 'This license is no longer valid.';
+			$data['message'] = sanitize_text_field( self::message_from( $result, $fallback ) );
 			$data['last_ok'] = true; // A definite answer: back to the normal interval.
 			self::save_data( $data );
 			return;
@@ -1005,6 +1011,28 @@ function aga_freemius_sales_enabled() {
 }
 
 /**
+ * The Freemius checkout button (card / PayPal in USD), or nothing when Freemius sales are
+ * off or the SDK isn't loaded on this site.
+ *
+ * @param string $style     Button style.
+ * @param string $sub_style Style of the small second line.
+ */
+function aga_render_freemius_button( $style, $sub_style ) {
+	$freemius = aga_freemius_checkout_url();
+	if ( '' === $freemius ) {
+		return;
+	}
+	printf(
+		'<a href="%1$s" style="%2$s">%3$s<span style="%4$s">%5$s</span></a>',
+		esc_url( $freemius ),
+		esc_attr( $style ),
+		esc_html__( 'Buy with Card · PayPal', 'autocomplete-google-address' ),
+		esc_attr( $sub_style ),
+		esc_html__( 'In USD via Freemius · Pro switches on automatically', 'autocomplete-google-address' )
+	);
+}
+
+/**
  * The plugin's License page — where both ways to buy are shown side by side.
  *
  * @return string
@@ -1014,9 +1042,9 @@ function aga_license_page_url() {
 }
 
 /**
- * How to buy Pro: mdnishath.com (any card worldwide, bKash, Nagad), plus the Freemius
- * checkout while Freemius sales are on. Sites that already hold one of our keys get a
- * single "Renew license" button instead.
+ * How to buy Pro, side by side: mdnishath.com (EPS: bKash, Nagad, any card, in BDT) and the
+ * Freemius checkout (card / PayPal in USD) while Freemius sales are on. Sites that already
+ * hold one of our keys get "Renew license" / "Upgrade to Pro" first, with Freemius next to it.
  *
  * @param string $variant   'banner' (white buttons on the purple banner), 'hero' (large) or 'inline'.
  * @param bool   $show_note Show the "paste your key on the License page" hint.
@@ -1036,6 +1064,7 @@ function aga_render_upgrade_options( $variant = 'inline', $show_note = true ) {
 
 	if ( AGA_License::has_key() ) {
 		$is_trial = AGA_License::is_trial();
+		echo '<div style="display:flex;flex-wrap:wrap;gap:10px;">';
 		printf(
 			'<a href="%1$s" target="_blank" rel="noopener" style="%2$s">%3$s<span style="%4$s">%5$s</span></a>',
 			esc_url( AGA_License::renew_url() ),
@@ -1043,9 +1072,13 @@ function aga_render_upgrade_options( $variant = 'inline', $show_note = true ) {
 			$is_trial ? esc_html__( 'Upgrade to Pro', 'autocomplete-google-address' ) : esc_html__( 'Renew your license', 'autocomplete-google-address' ),
 			esc_attr( $sub ),
 			$is_trial
-				? esc_html__( 'Any card, worldwide · your trial key becomes a full license', 'autocomplete-google-address' )
-				: esc_html__( 'Any card, bKash or Nagad · same key, time added', 'autocomplete-google-address' )
+				? esc_html__( 'bKash, Nagad or any card on mdnishath.com · your trial key becomes a full license', 'autocomplete-google-address' )
+				: esc_html__( 'bKash, Nagad or any card on mdnishath.com · same key, time added', 'autocomplete-google-address' )
 		);
+		// Freemius only loads while our key doesn't unlock Pro (expired / revoked / ended trial),
+		// so this alternative appears exactly when the customer has to pay again.
+		aga_render_freemius_button( $btn . $size, $sub );
+		echo '</div>';
 		echo '</div>';
 		return;
 	}
@@ -1074,21 +1107,11 @@ function aga_render_upgrade_options( $variant = 'inline', $show_note = true ) {
 		'<a href="%1$s" target="_blank" rel="noopener" style="%2$s">%3$s<span style="%4$s">%5$s</span></a>',
 		esc_url( AGA_License::buy_url() ),
 		esc_attr( $btn . $size ),
-		esc_html__( 'Get Pro · Visa · Mastercard · Amex', 'autocomplete-google-address' ),
+		esc_html__( 'Pay with bKash · Nagad · Card', 'autocomplete-google-address' ),
 		esc_attr( $sub ),
-		esc_html__( 'Any card, worldwide · also bKash / Nagad · instant key', 'autocomplete-google-address' )
+		esc_html__( 'In BDT on mdnishath.com (EPS) · any Visa / Mastercard / Amex · key by email', 'autocomplete-google-address' )
 	);
-	$freemius = aga_freemius_checkout_url();
-	if ( '' !== $freemius ) {
-		printf(
-			'<a href="%1$s" style="%2$s">%3$s<span style="%4$s">%5$s</span></a>',
-			esc_url( $freemius ),
-			esc_attr( $btn . $size ),
-			esc_html__( 'Pay with Card · PayPal', 'autocomplete-google-address' ),
-			esc_attr( $sub ),
-			esc_html__( 'In USD via Freemius · activates automatically', 'autocomplete-google-address' )
-		);
-	}
+	aga_render_freemius_button( $btn . $size, $sub );
 	echo '</div>';
 
 	if ( ! $show_note ) {

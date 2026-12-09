@@ -2,8 +2,8 @@
 Contributors: nishatbd31, freemius
 Tags: google address autocomplete, woocommerce address, address validation, map picker, checkout autocomplete
 Requires at least: 5.4
-Tested up to: 7.1
-Stable tag: 5.7.0
+Tested up to: 7.2
+Stable tag: 5.7.1
 Requires PHP: 7.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -273,7 +273,12 @@ Pro features unlock instantly -- no reinstall, no separate download. Just enter 
 
 = How do I buy Pro? =
 
-Buy a license at https://mdnishath.com/buy/autocomplete-google-address -- pay with any Visa, Mastercard or Amex card from anywhere in the world (bKash and Nagad work too). Your license key is emailed instantly; paste it under Google Address -> License.
+Two ways, side by side under Google Address -> License (or any "Upgrade" button in the plugin):
+
+* On mdnishath.com: https://mdnishath.com/buy/autocomplete-google-address -- pay with bKash, Nagad, Rocket, net banking or any Visa, Mastercard or Amex card (secure EPS checkout, charged in BDT). Your license key is emailed instantly; paste it under Google Address -> License.
+* Through Freemius: card or PayPal, charged in USD. Pro switches on automatically after checkout -- no key to paste.
+
+Both unlock exactly the same Pro features. Existing licenses keep working whichever way you bought.
 
 = Is there a free trial? =
 
@@ -309,6 +314,14 @@ Used only if you start the free trial or enter a license key bought on mdnishath
 Terms: https://mdnishath.com/terms - Privacy: https://mdnishath.com/privacy
 
 == Changelog ==
+
+= 5.7.1 =
+* CHANGED: Pro can be bought through Freemius again (card or PayPal in USD, activates automatically), shown side by side with mdnishath.com (bKash, Nagad or any card in BDT, key by email) on the License page and every Upgrade prompt. The Freemius Upgrade / pricing menu is back.
+* IMPROVED: Sites whose mdnishath.com key has expired (or whose free trial ended) see the Freemius option next to "Renew" / "Upgrade to Pro".
+* IMPROVED: Tested with WordPress 7.2 and PHP 8.3 - 8.5.
+* SECURITY: Freemius SDK updated to 2.13.5 (fixes a stored XSS in admin notices).
+* FIXED: No more "translation loaded too early" debug notice when the license server reports a key as no longer valid.
+* Existing licenses from Freemius and from mdnishath.com keep working unchanged; the free trial is still the plugin's own 7-day, no-card trial.
 
 = 5.7.0 =
 * NEW: 7-day free trial of Pro, started from Google Address -> License with one click -- no card or payment details. The trial key is emailed, a reminder arrives before it ends, and upgrading turns the same key into a full license (nothing to re-enter). One trial per website.
@@ -415,6 +428,9 @@ Terms: https://mdnishath.com/terms - Privacy: https://mdnishath.com/privacy
 * Initial release.
 
 == Upgrade Notice ==
+
+= 5.7.1 =
+Buy Pro your way: Freemius (card / PayPal, USD) is back next to mdnishath.com (bKash, Nagad, any card, BDT). Includes the Freemius SDK 2.13.5 security update.
 
 = 5.7.0 =
 Try every Pro feature free for 7 days, no card needed: Google Address -> License -> Start free trial.
